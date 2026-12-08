@@ -47,10 +47,19 @@ rules:
 agents:
   implementer:
     # Who writes the code: codex or claude-code.
-    backend: codex
+    backend: agy
+    model: gemini-4-neon-xhigh
+    effort: xhigh
+    minutes: 60
+
+engine:
+  max_parallel: 5
 
 review:
   # The score out of 10 a review has to give before a pull request is merged,
   # and how it is merged: squash, merge or rebase.
   score_threshold: 7
   merge_strategy: squash
+  jittest:
+    enabled: true
+    max_redo: 2

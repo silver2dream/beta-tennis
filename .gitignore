@@ -1,0 +1,19 @@
+
+# >>> AI Workflow Kit >>>
+# What a run leaves behind: state, results, logs (do not commit)
+.ai/state/
+.worktrees/
+# Claude Code local settings (do not commit)
+.claude/settings.local.json
+# The configuration as it was before an upgrade migrated it (do not commit)
+.ai/config.yaml.bak
+# Common cache files (prevent audit P1 findings)
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+node_modules/
+.npm/
+.yarn/
+*.log
+# <<< AI Workflow Kit <<<

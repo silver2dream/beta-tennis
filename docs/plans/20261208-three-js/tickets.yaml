@@ -1,0 +1,745 @@
+# The work list the council proposes. Nothing here is on GitHub yet.
+#
+# The plan is laid out in milestones; the tickets are those of the first.
+# The other milestones are planned when the first is reached.
+#
+# Read it, change what you want changed (titles, scope, order, depends_on,
+# paths, risk; delete a ticket you do not want), then create the issues:
+#
+#   awkit plan approve 20261208-three-js
+#
+# depends_on names a ticket of this list by its key, an issue that exists
+# already by its number, or a ticket of another plan as <plan>/<key> (that
+# plan is then approved first). paths are what the ticket may change, as
+# globs from the project's root (* within a name, ? for one character, **
+# for any number of folders); risk is low, medium or high. "issue" is filled
+# in as each ticket is created; a ticket that has one is not created again.
+
+plan: 20261208-three-js
+milestones:
+    - key: m1
+      title: 打開瀏覽器按一個鍵，就能用鍵盤對 AI 打完一場單打（可玩預覽），模擬、物理、計分與輸入都是真的
+      goal: owner 要今天就有可玩版本（W4、D67）。這也是第一個讓人看得到 brief 核心的成果：鍵盤輸入經確定性模擬，打出符合物理的球與計分，畫在 three.js 上。預覽和伺服器用同一份 sim 與 RoomLoop（D48(4)），下一個里程碑只要接上傳輸就是連線對打。線上、配對、排位、雙打、真角色與音效都不在這一關；角色用灰盒膠囊。
+      done_when:
+        - 本機啟動客戶端並開啟頁面，畫面顯示「按任意鍵開始」；按修飾鍵或功能鍵不會開賽，按其他任一鍵就進球場對 AI Easy，由 AI 先發球
+        - 用鍵盤（WASD 或方向鍵移動、J 或 Z 擊球、空白鍵拋球）發球與回球，可打完整場，結束時畫面顯示最終比分與勝負
+        - 網址帶 ?ai=normal 時，對手是 AI Normal，同樣可以打完整場
+        - 擊球時按住「左」，球落在對方場地、自己畫面的左側；按住「前」時，落點比不按方向更深
+        - 每分結束時顯示一個終止詞與落地印記，比分依 0/15/30/40 與局數推進；瀏覽器語言含中文時顯示繁體中文，不含中文時顯示英文，網址參數 ?lang 可以覆蓋
+        - 雙方各有一條體力小條，持續快跑時下降，每分的重置段結束後回升
+        - 把一場本機對局的輸入紀錄拿去離線重播，最終狀態雜湊與每分終止原因的序列都和當場相同
+        - CI 在 Node x64、Node ARM64、Chromium x64、Chromium ARM64、Firefox 上跑同一份黃金重播，雜湊逐位元相同；缺任何一個環境時，該列顯示「未測」而不是綠燈
+    - key: m2
+      title: 兩個瀏覽器分頁連伺服器對打（α），連線灰盒在 N0–N3 下判定一致，M0 出口通過
+      goal: 預覽只證明了單機。這一關先用 α 證明同一份 sim 與 RoomLoop 接上傳輸後，兩端結果一致；再用 N1–N3 實測，定案判定時鐘、介面與規則數值，並凍結 rules_version，讓後面的關卡不會被推翻。
+      done_when:
+        - 兩個分頁連本機伺服器，各自用鍵盤打出至少一分；兩頁顯示同一個終止詞與比分，伺服器與兩端每 12 tick 的狀態雜湊全程一致
+        - 強制一筆延遲 4 tick 的輸入：回溯至少一次，兩端雜湊仍相同；這筆輸入跨過一分的結束 tick 時，已顯示的終止詞與比分之後不再改變
+        - 紅雙胞胎：每 30 tick 擾動一端的球位置，雜湊比對器必須報不一致；擾動碼不在發布包內
+        - 同一份 canonical 輸入紀錄在本機迴路與雙客戶端路徑上跑出相同的雜湊與事件串
+        - 雙客戶端加延遲注入傳輸層，在 N0–N3 下 Perfect、Good、Late 判定與 N0 相差 ≤1 tick；N3 的 RTT 變體、突發變體與組合剖面各自記錄紅綠
+        - 模擬 API、線上協定（帶協定版本號）、動畫契約三份介面已在 docs/engineering 版本化，固定 4 個玩家槽位；遙測事件定義完成
+        - 第二發與雙發失誤、體力、court_surface 在 rules_version 凍結前已進 sim；雙發失誤路徑通過活性掃描，位元鏡像與狀態雜湊都涵蓋體力與 court_surface
+        - M0 出口審查完成：product-owner 決定判定時鐘方案；S_ball 起始值由 bot 錦標賽選定，反應延遲 R 以設計值鎖定；各鎖定值與 rules_version 凍結都記入 docs/decisions.md
+    - key: m3
+      title: 單機對 AI：真角色與動作上場，三種場地中通過測試者開放，12 人試玩的單機項目過關（M1）
+      goal: M1 在共用 sim 與三份介面契約合併後就可開工（D67(4)），但放行仍排在 M0 出口之後。素材由 agent 操作 Meshy 與 Kimodo，經腳本管線產出；第一週的 go/no-go 決定走這條路還是改走 A2。
+      done_when:
+        - 新玩家按一個鍵就進球場對 AI Easy，操作提示依移動、擊球、發球分三段；Easy、Normal、Hard 三個難度都能在單機打完，並有結果畫面
+        - 4 個角色與共用動作集走真實載入路徑成功，asset-lint 全過，人工步驟為 0；首次載入壓縮後 ≤40 MB，50 Mbps 下 10 秒內可操作
+        - 在基準機（團隊現用的筆電，強制內顯、插電、平衡模式、螢幕設為 60 Hz）上以 Chrome 1080p 跑 3 場 bot 對 bot，合併後 rAF 間隔 p95 ≤20 ms
+        - 紅土與草地各自通過發射器全掃描、活性、位元鏡像、可達性，並有自己的黃金重播，才能選用；沒通過的場地不出現
+        - 繁中與英文訊息資源表的 T 編號一致，L0 的四項字串檢查對兩種語言各通過一次
+        - 12 人試玩：起手來回 ≥10/12、打完 ≥9/12、自發開第二場 ≥8/12，AI Normal 平均每分合法擊球 ≥5；沒有試玩者時寫「未測」，該模式不開放
+        - headless bot 錦標賽：Hard 勝 Normal、Normal 勝 Easy 的勝率各 >65%，單一腳本策略對 Normal 的勝率 ≤60%（暫定值，M0 後校正）
+    - key: m4
+      title: 朋友用房碼或邀請連結連線打 1v1，真實連線試玩的手感沒有變調（M2）
+      goal: 玩家最後玩的是連線版。這一關把房碼、重連、凍結與重打放進真實網路，確認單機調好的手感加上網路後沒有變調。M2 開工前 owner 須提供網域（含萬用字元憑證）與雲端帳號，否則不開工（D69(3)）。第一份真實 RTT 由這一關的內測從伺服器端量到。
+      done_when:
+        - 1v1 房碼從建房到雙方進場在 30 秒內完成，每種 N 條件各 ≥60 次、0 失敗
+        - 另做一輪 12 人的真實連線 1v1 試玩，指標與重測規則同 M1；沒有試玩者時寫「未測」，該模式不開放
+        - bot 對 bot 在 1000 同時在線的規模下通過房間壓測，走部署時的 TLS 與反向代理路徑，採用月成本最低、且全部放行值都通過的伺服器形狀；包含 tick 逾時比例與負載下判定一致性不劣化
+        - 斷線、凍結、這一分重打、單一終態與不罰規則的案例在 N2、N3 下全綠
+        - M2 連線組建在基準機上再量一次，rAF 間隔 p95 ≤20 ms
+    - key: m5
+      title: 陌生人可以自動配對，排位賽放在功能開關後（M3a 與 M3b）
+      goal: 房碼局穩定之後才開放陌生人入口。配對與排位的依賴不同，各自合併、各自驗收，M3a 先於 M3b。
+      done_when:
+        - 1v1 休閒自動配對從按下到雙方進場在 30 秒內完成，每種 N 條件各 ≥60 次、0 失敗；配對器在 1000 同時在線下通過壓測
+        - 伺服器造成的作廢（voided_server 加 voided_desync）在 bot soak 加內測局累計 ≥300 場中為 0 筆；達到之前不開放任何陌生人入口
+        - 內測期間注入一筆 voided_server，排程讀數 agent 在日報附上 match_id，並關閉所有陌生人入口的 flag；它沒有開啟 flag 的權限
+        - 改暱稱時若命中詞表（含全形、半形、符號與常見諧音，中英文各有案例），變更被拒絕，原暱稱保留
+        - 進入排位前，畫面明講「清除瀏覽器資料或換裝置會失去段位」，玩家確認後才進佇列
+        - 排位賽的開放條件成立才開放：7 天內等待時間中位數 ≤45 秒、P90 ≤120 秒、放寬分差的對局占比 ≤20%；未開放時顯示「排位賽尚未開放」
+        - 從儲存的紀錄取一場重放，雜湊與當時一致
+    - key: m6
+      title: 雙打：2v2 房碼與自動配對，球權規則生效（M4）
+      goal: 雙打的規則欄位從 M0 起就預留，到這一關才實作。球權規則與 AI 補位走同一份模擬。進度失控時，最先延後的是雙打自動配對。
+      done_when:
+        - 2v2 房碼從建房到四人進場在 30 秒內完成，每種 N 條件各 ≥60 次、0 失敗
+        - headless 測試中每一球恰有一位負責球員；同隊兩位真人同時按擊球鍵時，該球最多只產生一次擊球
+        - rules_version 升版後，單打黃金重播檔用原檔與原雜湊通過
+        - 每間 4 人、1000 同時在線的雙打壓測通過；試玩日誌記錄非負責者的按鍵次數，供判讀球權造成的挫折
+tickets:
+    - key: t1
+      title: '[chore] pnpm 工作區、分層 lint 與 x64 CI 骨架'
+      repo: root
+      summary: 建立六個套件的 pnpm 工作區、TypeScript strict 與分層規則，並讓 x64 上的 lint、型別檢查、單元測試與依賴規則每次合併都跑。跨引擎比對與 ARM64 另放 t2，讓線格式與傳輸這條線不被 owner 側的 runner 擋住（D59(4)、D62(1)）。
+      scope:
+        - pnpm workspace：sim、protocol、net、client、server、bots 六個套件。TypeScript strict，分層方向 sim ← net ← client。sim 的 tsconfig 不含 DOM lib
+        - 一次裝好並鎖定單一版本的依賴：three（只用 WebGL2）、vite、typescript、vitest、playwright、ws、eslint、dependency-cruiser。後面的票不再動 lockfile
+        - eslint 與 dependency-cruiser 規則：sim 不得 import three、DOM 或其他套件；three 只准出現在 client 的 view 目錄；依賴方向被反過來時失敗
+        - 刻意違規的 fixture 放在 tools/fixtures/layering，一般 lint 不掃它，只由規則測試指定載入
+        - CI：x64 單一環境跑 frozen lockfile 安裝、lint、型別檢查、單元測試、依賴規則
+        - 根目錄 scripts：lint、typecheck、test、deps
+      acceptance:
+        - 從乾淨 checkout 執行 frozen lockfile 安裝、lint、型別檢查、單元測試，全部成功
+        - 對一個讓 sim import three 的 fixture 與一個讓 sim 使用 document 的 fixture，依賴規則與型別檢查各回報失敗
+        - 對一個讓 sim import client 的 fixture、一個讓 net import client 的 fixture，依賴規則回報失敗
+        - 對一個在 client 的 view 目錄以外 import three 的 fixture，依賴規則回報失敗
+        - CI 在 x64 runner 上對 PR 自動執行安裝、lint、型別檢查、單元測試、依賴規則，任一項失敗則該 job 為紅
+      testing:
+        - 分層 fixture 各自讓依賴規則或型別檢查失敗：sim import three、sim 使用 document、sim import client、net import client、view 目錄外 import three
+        - CI job 任一步驟失敗時，該 job 為紅
+      reads:
+        - docs/engineering/client-architecture.md
+        - docs/engineering/work-list.md
+      paths:
+        - package.json
+        - pnpm-workspace.yaml
+        - pnpm-lock.yaml
+        - tsconfig.base.json
+        - eslint.config.js
+        - .dependency-cruiser.cjs
+        - vitest.workspace.ts
+        - playwright.config.ts
+        - .gitignore
+        - packages/*/package.json
+        - packages/*/tsconfig.json
+        - packages/*/src/index.ts
+        - packages/*/src/index.test.ts
+        - tools/fixtures/layering/**/*
+        - .github/workflows/ci.yml
+      risk: high
+      sources:
+        - B1
+        - D48
+        - D59
+        - D62
+      issue: 3
+    - key: t2
+      title: '[chore] 跨引擎雜湊比對 harness 與五環境 ci job'
+      repo: root
+      summary: 做一個 harness：把一個 case 模組在 Node、Chromium、Firefox 各跑一次並輸出雜湊，加上比對腳本與五環境的 CI job。比對規則用偽造結果驗證即可合併；runner 上的實跑是量測，runner 不存在就停在「未測」，只擋 sim 算術的票（t3 起）。
+      scope:
+        - tools/cross-engine：case 介面（一個回傳雜湊字串的函式）、Node runner、以 Playwright 驅動 Chromium 與 Firefox 的 runner（case 打包後載入頁面執行）。輸出含環境名稱與 CPU 架構
+        - 比對腳本：收齊各環境輸出，五個全部相同才綠；任一環境缺結果回報「未測」且不是綠；雜湊不同回報紅並指出環境
+        - CI workflow：Node x64、Node ARM64、Chromium x64、Chromium ARM64、Firefox 五個 job，加一個收齊結果的比對 job。先跑一個簡單的確定性算術 case
+        - 根目錄 script：cross-engine，在本機跑 Node 與本機可用的瀏覽器
+      acceptance:
+        - 比對腳本收到五份相同雜湊的偽造結果時為綠
+        - 偽造結果缺任一環境時，比對腳本不是綠，並把該環境標為「未測」；五份全缺時同樣不是綠
+        - 偽造結果中任一環境的雜湊不同時，比對腳本為紅並指出是哪個環境
+        - 同一個算術 case 在本機 Node runner 與瀏覽器 runner 各輸出一個雜湊，兩者相同
+        - CI 的五個 job 在對應 runner 上各自實際執行同一個 case 並輸出雜湊；某個 runner 不存在時該 job 不產生結果、比對 job 標它為「未測」（這是量測，不擋本票合併，但五環境未齊時 t3 起的票不得合併）
+      testing:
+        - 比對腳本以偽造結果分別測試全部相同、缺環境、雜湊不同三種情況
+        - 本機 Node 與瀏覽器 runner 對同一個 case 輸出相同雜湊
+      reads:
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/qa/test-strategy.md
+        - docs/engineering/work-list.md
+      depends_on:
+        - t1
+      paths:
+        - tools/cross-engine/**/*
+        - package.json
+        - .github/workflows/cross-engine.yml
+      risk: high
+      sources:
+        - D32
+        - D59
+        - D62
+        - A22
+      issue: 4
+    - key: t3
+      title: '[feat] g0 跨引擎確定性原型：算術限制、查表、狀態雜湊與球飛行'
+      repo: root
+      summary: sim 的每一行算術都取決於各引擎是否逐位元一致，所以在寫規則核心之前，先用原型在五個環境驗證。原型涵蓋後面會用到的運算類型，不只一顆球的飛行。G0 沒在五環境通過之前，t4 起不得合併；任一引擎不同就改 int32 定點，改到過為止。
+      scope:
+        - sim 的算術限制：只用 + − × ÷、Math.sqrt、abs、min、max、floor。lint 對 packages/sim 禁用 Math.sin、cos、exp、pow、atan2、**、Math.random、Date
+        - tools/gen-tables：三角與指數表的產生腳本，輸出進版控。測試驗進版表的雜湊，並驗生成腳本輸出與進版表相差 ≤1 ulp，不做逐位元重新產生比對
+        - 狀態雜湊函式：Float64 以位元序列化，雜湊前把 −0 正規化為 0
+        - 原型：一顆球以 dt=1/60、半隱式 Euler 飛行（重力、二次阻力、Magnus 初版），含掃掠落地、衝量式反彈、sqrt 正規化、外積、16 次二分搭配查表、自旋衰減、−0 正規化
+        - g0 case 接進 tools/cross-engine，輸出整段軌跡的雜湊
+        - 若任一引擎的雜湊不同，把原型改為 int32 定點並重跑到一致，之後不再換
+      acceptance:
+        - g0 雜湊在 Node x64、Node ARM64、Chromium x64、Chromium ARM64、Firefox 逐位元相同；缺任何環境則為「未測」，不算通過
+        - 輸入含 −0 與 0 的兩份狀態，雜湊相同
+        - 一個單 tick 位移大於地面厚度的高速球，仍在掃掠位置被判落地，沒有穿透
+        - lint 對 packages/sim 內含禁用函式或運算子的 fixture 失敗
+        - 進版表的雜湊與記錄相符；生成腳本輸出與進版表相差 ≤1 ulp
+        - 紅雙胞胎：把其中一個環境的輸出擾動 1 ulp，比對器回報不一致
+      testing:
+        - g0 雜湊的五環境比對
+        - −0 正規化
+        - 高速球掃掠落地不穿透
+        - 禁用算術 fixture 讓 lint 失敗
+        - 進版表雜湊，以及與生成腳本相差 ≤1 ulp
+        - 擾動 1 ulp 的紅雙胞胎
+      reads:
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/qa/test-strategy.md
+      depends_on:
+        - t2
+      paths:
+        - packages/sim/src/math/**/*
+        - packages/sim/src/tables/**/*
+        - packages/sim/src/hash/**/*
+        - packages/sim/src/g0/**/*
+        - packages/sim/src/index.ts
+        - tools/gen-tables/**/*
+        - tools/cross-engine/cases/**/*
+        - tools/fixtures/arith/**/*
+        - eslint.config.js
+      risk: high
+      sources:
+        - B1
+        - D26
+        - D32
+        - D59
+        - D64
+        - A22
+      issue: 5
+    - key: t4
+      title: '[feat] sim：球的飛行、場地與場地材質欄位、掃掠判定與每分終止原因'
+      repo: root
+      summary: 把 G0 驗過的運算組成真正的球與場地模擬：ITF 實尺場地、網與落地的掃掠判定、四條得失分規則。每一分結束時，終止原因與落地點都由模擬輸出，畫面和兩端不必自己重算。場地材質欄位在這一票就進狀態雜湊，先只啟用硬地；欄位若晚加，所有黃金重播都要重生。新增函式要在五個環境逐位元一致才算可合併（D32(2)）。
+      scope:
+        - rules 表：ITF 球重 0.0577 kg、半徑 0.0335 m、g=9.81、二次阻力、Magnus、衝量反彈。每個常數標註「ITF 規格值」或「調校值」，並含 rules_version 與 rules_hash
+        - 場地：全長 23.77 m、單打寬 8.23 m、網中央高 0.914 m。court_mode 欄位預留，v1 只啟用 singles
+        - court_surface 欄位：列舉 hard、clay、grass，進 rules 表、狀態雜湊與開賽參數。e_n 與 μ 改為依場地分列的表（調校值），ITF 回彈事實只用於 hard 的基準。目前只啟用 hard；開賽參數指定 clay 或 grass 時拒絕開賽。場地尺寸、網高與判定線不隨材質改變
+        - 每 tick 固定順序：網、落地、擊球。網與界線判定把球半徑算進去。每 tick 的事件數有上限，防止彈跳事件無限續算
+        - 界內判定：第一次落地點的球心距界線外緣 ≤ 球半徑，算界內
+        - 得失分四條：擊球後碰網、第一次落地在對方界外、第一次落地在己方半場，三者都是擊球者失分；對方半場第二次落地前沒被擊中，擊球者得分
+        - 模擬狀態加 point_end_reason（列舉依 physics-and-rules-spec.md）與落地點座標，並建立 SimView 與 sim 對外 API 型別。模擬內零 PRNG
+        - cross-engine case：掃掠落地、衝量反彈、網判定、自旋衰減的組合軌跡
+      acceptance:
+        - 球自 2.54 m 靜止落在硬地，反彈高度落在 1.35–1.47 m
+        - 落地點球心距界線外緣剛好等於球半徑時算界內，超過一點點就算界外
+        - 球擦到網帶（球半徑算進去）判為碰網；單 tick 位移大於網厚的高速球不會穿透網面
+        - 網與落地發生在同一 tick 時，先判網
+        - 四條得失分各有一個案例，每個案例中每分恰有一個 point_end_reason，且得分方正確；壓網帶、壓線、第一次落地後飛出場外、球卡在網上等列名案例，都產生定義好的單一結果，或繼續飛行
+        - 構造一顆會連續觸發彈跳事件的球，單 tick 事件數不超過上限，不會無限迴圈
+        - 同一輸入重放兩次，雜湊相同；rules 表每個常數都有來源標註；任一常數改變時，rules_hash 隨之改變
+        - 只差 court_surface 的兩份狀態，雜湊不同；開賽參數指定 clay 或 grass 時拒絕開賽，指定 hard 時正常開賽
+        - 直接呼叫判定函式時，court_surface 只影響反彈用的 e_n 與 μ，不影響界內與碰網的結果
+        - 本票新增函式的 cross-engine case 在 Node x64、Node ARM64、Chromium x64、Chromium ARM64、Firefox 的雜湊逐位元相同；缺任一環境記「未測」，不算通過
+      testing:
+        - 硬地回彈高度落在 ITF 範圍
+        - 壓線、擦網、同 tick 網與落地、高速球不穿網
+        - 四條得失分與列名案例，每分恰有一個 point_end_reason
+        - 每 tick 事件數上限
+        - court_surface 進雜湊，以及非 hard 被拒
+        - rules_hash 隨常數改變
+        - 五環境 cross-engine 雜湊
+      reads:
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/qa/test-strategy.md
+      depends_on:
+        - t3
+      paths:
+        - packages/sim/src/ball/**/*
+        - packages/sim/src/court/**/*
+        - packages/sim/src/rules/**/*
+        - packages/sim/src/state/**/*
+        - packages/sim/src/point/**/*
+        - packages/sim/src/index.ts
+        - tools/cross-engine/cases/**/*
+      risk: medium
+      sources:
+        - B1
+        - Q4
+        - D26
+        - D31
+        - D32
+        - D33
+        - D65
+        - W7
+      issue: 6
+    - key: t5
+      title: '[feat] sim：4 個玩家槽位、八向移動與體力、揮拍時序、等級與單一發射器 solvelaunch'
+      repo: root
+      summary: 讓兩位玩家在模擬裡移動與揮拍：keydown 承諾揮拍，6 tick 後接觸，出球只走 solveLaunch。這一票只做上旋、固定中路、一般地面擊球；方向瞄準與地面球的理想 tick 在 t13。等級（Perfect、Good、Late）與由接觸 tick 算等級的純函數在這一票就有，發球與自動發球才能共用同一套。體力也在這一票進狀態，因為它改變移動倍率，晚加就要重生黃金重播。輸入軸的座標意義在這一票寫死。
+      scope:
+        - 狀態與輸入固定 4 個玩家槽位，單打只啟用槽位 0（+y 側）與 1（−y 側），其餘槽位的輸入被忽略。輸入欄位：移動兩軸、擊球鍵電平、擊球鍵 keydown 邊緣
+        - 輸入軸以玩家自己的鏡頭為準：左＝該玩家畫面的左側。sim 依槽位換算成世界座標，對兩個槽位一致處理；線格式與客戶端都不依槽位翻轉
+        - 八向移動，最高速 6.0 m/s，加減速參數進 rules 表，目標值取自 controls 表 B。移動只限本方半場，斜向合速度不超過最高速
+        - 體力：每位球員一個體力值，由模擬持有，進狀態雜湊與快照，不用 PRNG。消耗只來自高速移動與揮拍（撲球的消耗隨撲球那一票加入），低速時緩慢恢復。體力低時，最高速度與反向加速度的倍率下降，下限取自 physics-and-rules-spec.md 且大於 0。體力不改接觸 tick、判定窗口與球速。每分重置段與局間的恢復在 t6
+        - 揮拍時序：keydown tick 為 t0，t0 承諾類型，t0+6 做接觸判定。命中則 t0+24 起可再揮，揮空則 t0+36 起可再揮。揮拍期間移動速度乘 rules 表倍率（起始 ×0.6）
+        - predictContact：這一票只回傳類型 ground，以及 keydown tick 當下球是否在觸及範圍內（起始 0.20–2.60 m）。之後伺服器只驗證接觸時是否仍在範圍內，不重選類型
+        - 等級：Perfect、Good、Late 三級，純函數 gradeFromOffset(接觸 tick, 理想 tick)，窗口取自 rules 表（Perfect 半寬不低於 3 tick、Late 上限 14 tick）。地面球的理想 tick 求法（optimalTick）在 t13，這一票的地面擊球暫定為 Good；發球以拋球最高點為理想 tick，由 t6 使用
+        - solveLaunch(接觸位置, 瞄準, 球種, 等級)：唯一的出球入口。這一票只實作上旋、固定中路、三個等級，簽名保留其他球種與瞄準方向。Late 只降速，不降仰角；若有偏差，偏差是（偏差 tick、球種、位置）的純函數。零 PRNG
+        - cross-engine case：solveLaunch 在網格上的輸出雜湊，以及 predictContact 的判定
+      acceptance:
+        - 狀態有 4 個槽位；對槽位 2、3 送輸入，狀態與雜湊都不變
+        - 槽位 0 與槽位 1 各送「左」，角色各自往自己畫面的左側移動（兩者的世界座標位移方向相反）
+        - 斜向按住時合速度不超過 6.0 m/s；滿體力時，起步到全速、煞停與反向所需的 tick 數，等於 docs/ux/controls-and-game-feel.md 表 B 所列目標（反向 ≤8 tick）
+        - keydown 後 6 tick 球在觸及範圍內則出球，t0+24 前再按鍵不產生第二次揮拍；球不在範圍內則揮空，t0+36 前不可再揮
+        - 接觸 tick 只隨 keydown tick 改變：keydown 後按住 1–30 tick，接觸 tick 與結果都不變
+        - 揮拍期間的移動速度，等於無揮拍時的速度乘上 rules 表倍率
+        - 持續以最高速移動時體力下降；體力在下限時，最高速度等於最高速乘下限倍率，且大於 0，角色不會停住
+        - 同一接觸位置、keydown tick 與瞄準下，滿體力與體力下限時的接觸 tick、等級與 solveLaunch 輸出位元相同
+        - 只差體力值的兩份狀態，雜湊不同
+        - 對底線附近、高度 0.20–2.60 m 的接觸位置網格，上旋 Perfect、Good、Late 三級出球全都過網（淨空不低於 physics-and-rules-spec.md 所定下限），第一次落點在對方半場內
+        - gradeFromOffset 在窗口邊界的等級與 rules 表一致，且偏移的絕對值變大時，等級不會變好
+        - solveLaunch 對同一輸入呼叫兩次，輸出位元相同，球速不超過 rules 表上限
+        - solveLaunch 與 predictContact 的 cross-engine case 在 Node x64、Node ARM64、Chromium x64、Chromium ARM64、Firefox 的雜湊逐位元相同；缺任一環境記「未測」，不算通過
+      testing:
+        - 槽位忽略與「左」的槽位一致性
+        - 表 B 的起步、煞停、反向 tick 數
+        - 揮拍時序、硬直與按住時長不影響接觸
+        - 體力的消耗、下限，以及不影響接觸與出球
+        - 上旋三級過網網格
+        - 等級單調性
+        - 五環境 cross-engine 雜湊
+      reads:
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/ux/controls-and-game-feel.md
+        - docs/qa/test-strategy.md
+      depends_on:
+        - t4
+      paths:
+        - packages/sim/src/player/**/*
+        - packages/sim/src/stamina/**/*
+        - packages/sim/src/launch/**/*
+        - packages/sim/src/predict/**/*
+        - packages/sim/src/grade/**/*
+        - packages/sim/src/rules/**/*
+        - packages/sim/src/state/**/*
+        - packages/sim/src/index.ts
+        - tools/cross-engine/cases/**/*
+      risk: medium
+      sources:
+        - B1
+        - Q4
+        - D19
+        - D26
+        - D28
+        - D31
+        - D65
+        - W7
+      issue: 7
+    - key: t13
+      title: '[feat] sim：地面球的理想 tick 與時機等級、方向瞄準、九方向上旋發射器'
+      repo: root
+      summary: 對 AI 打球時，若球一律打向中路、地面擊球又不看時機，雙方只會在中路來回到有人揮空，玩家沒有任何手段贏下一分，預覽就不算真的網球。這一票補上地面球的理想 tick 與 Perfect、Good、Late 判定、方向瞄準（D23），以及九個瞄準方向的上旋出球，並用位元鏡像與方向對應測試擋住單邊偏差。平擊、切削、吊球、截擊與撲球不在這一票。
+      scope:
+        - optimalTick(球狀態, 球員狀態)：回傳地面球的理想接觸 tick，或明確的「不可達」，不得回傳 NaN 或未定義。求法依 physics-and-rules-spec.md
+        - 地面擊球的等級改由 gradeFromOffset(接觸 tick, optimalTick) 算出，取代 t5 暫定的 Good；早與晚的分類照 spec
+        - 瞄準取值：接觸 tick 往回 3 tick 內最後一個非零方向。左／右＝擊球者自己畫面該側的角落，斜向為兩者組合；「前」＝更深，無方向＝中等深度，「後」不改變深度
+        - solveLaunch 的上旋在 9 個瞄準方向與三個等級下出球。Late 上旋只降速並加散布，不降仰角。偏差方向規則：早球偏向球所在的一側，晚球偏向另一側。偏差與散布都是（偏差 tick、球種、位置）的純函數，零 PRNG
+        - cross-engine case：optimalTick 與九方向 solveLaunch 的網格輸出雜湊
+      acceptance:
+        - 對（來球軌跡 × 球員位置）的掃描網格，optimalTick 每一格都回傳一個 tick 或「不可達」，沒有 NaN 或未定義
+        - 接觸 tick 等於 optimalTick 時判 Perfect；偏移絕對值變大時等級不會變好，窗口邊界與 rules 表一致
+        - 發射器全掃描：上旋、9 個瞄準方向、Perfect／Good／Late、keydown 早晚各 14 tick、底線附近 0.20–2.60 m 的接觸位置網格，每一格的過網淨空都不低於 spec 所定下限
+        - 槽位 0 與槽位 1 各自按「左」擊球，第一次落點都在擊球者自己畫面的左側；兩個槽位按「前」的落點都比無方向更深
+        - 對同一組接觸條件，按「後」與不按方向的落點位元相同
+        - 接觸 tick 往回 3 tick 內最後一個非零方向決定落點；接觸 tick 之後才改的方向不影響這一球
+        - 位元鏡像：同一組輸入讓兩位球員互換到對面槽位，整段狀態逐位元互為鏡像
+        - 紅雙胞胎：測試中把 sim 的槽位座標換算換成遠端不翻的版本，鏡像測試必須為紅
+        - 早球與晚球的橫向偏差方向符合偏差方向規則；同一輸入呼叫兩次，輸出位元相同
+        - 本票新增函式的 cross-engine case 在 Node x64、Node ARM64、Chromium x64、Chromium ARM64、Firefox 的雜湊逐位元相同；缺任一環境記「未測」，不算通過
+      testing:
+        - optimalTick 掃描沒有 NaN 或未定義
+        - 等級單調性與窗口邊界
+        - 九方向含 Late 上旋的過網全掃描
+        - 兩槽位的方向對應與「後」不改深度
+        - 瞄準取值窗口
+        - 位元鏡像及其紅雙胞胎
+        - 五環境 cross-engine 雜湊
+      reads:
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/ux/controls-and-game-feel.md
+        - docs/qa/test-strategy.md
+      depends_on:
+        - t5
+      paths:
+        - packages/sim/src/optimal/**/*
+        - packages/sim/src/aim/**/*
+        - packages/sim/src/launch/**/*
+        - packages/sim/src/grade/**/*
+        - packages/sim/src/predict/**/*
+        - packages/sim/src/rules/**/*
+        - packages/sim/src/index.ts
+        - tools/cross-engine/cases/**/*
+      risk: medium
+      sources:
+        - B1
+        - Q4
+        - D23
+        - D26
+        - D30
+        - D31
+        - D33
+        - D64
+        - D67
+        - W4
+      issue: 8
+    - key: t6
+      title: '[feat] sim：發球、第二發與雙發失誤、自動發球、簡化計分、體力恢復與整場流程'
+      repo: root
+      summary: 補完一場比賽所需的規則：空白鍵拋球、發球選左中右、發球失誤與第二發、自動發球、計分與整場流程，並讓體力在每分重置段與局間恢復。上旋發球任一等級都不會發球失誤，雙發失誤的風險只留給之後才有的平擊與切削。做完之後，sim 能用腳本化輸入從發球打到整場結束。重播基礎設施放在下一票，規則出錯與重播出錯各有各的紅燈（D61）。
+      scope:
+        - 發球：空白 keydown 只觸發一次拋球，記錄 toss_tick，最高點為 toss_tick+36。拋球前，水平軸讓發球者沿底線微調站位；拋球後，水平軸選擇發球落點的左、中、右（以擊球者自己的畫面為準），垂直軸忽略。按擊球鍵揮拍，等級由接觸 tick 對最高點的偏移經 gradeFromOffset 算出，偏移超出窗口時依 spec 以 Late 處理
+        - 發球失誤：第一次落地不在對角發球區（壓線算界內），或發球碰網（無 let）。第一發失誤時，由同一發球者重新拋球發第二發（serve_attempt=2）；雙發失誤判接球方得分。point_end_reason 依 spec 包含發球失誤與雙發失誤。發球期間的界外與下網由發球規則判定，不走一般得失分四條。第二發的球速上限與散布是 rules 表的固定起始值（依 spec）
+        - 自動發球由模擬產生，不是客戶端訊息：最高點後第 8 tick 仍無擊球輸入時，模擬代為以上旋發球，接觸落在最高點 +14 tick，判 Late。這個 8 進 rules 表
+        - first_server 開賽參數：未指定時，首局發球方由 match_seed 以純函數決定；有指定時照指定
+        - 計分：顯示 0/15/30/40，每局先拿 4 分者勝，3–3 時一分決勝，由發球方從右側發球。先贏 4 局者勝，局數 3–3 時以第 7 局決勝，無搶七。每局換發球方，不換邊
+        - 每分結束後有 2.0 s（120 tick）重置段，之後才發下一分。體力在重置段與局間恢復，恢復量依 spec。模擬狀態加 is_deciding_point，整場結束後進入 ended
+        - cross-engine case：發球、自動發球、第二發與雙發失誤路徑的軌跡雜湊
+      acceptance:
+        - 空白鍵拋球後，放不放開都不影響結果；只按空白鍵、不按擊球鍵時，最高點後第 8 tick 自動發球，接觸在最高點 +14 tick 且判 Late；輸入紀錄中沒有這筆自動發球
+        - 發球期間的垂直軸輸入不改變發球結果；拋球前按水平軸，發球者沿底線移動；拋球後按左、中、右，落點分別在發球區內、發球者自己畫面的左、中、右側
+        - 上旋發球全掃描（keydown tick 涵蓋整個拋球期間 × 左中右 × 三個等級 × 兩個發球區，含自動發球）：發球失誤為 0，每一球都有等級、過網淨空不低於 spec 下限，並落在對角發球區內
+        - 以測試直接寫入的發球後球狀態落在發球區外時，serve_attempt 變為 2，由同一發球者重新拋球；第二發再落在區外，判雙發失誤，接球方得 1 分，point_end_reason 為雙發失誤；發球擦到網帶判發球失誤，沒有 let
+        - 雙發失誤路徑：第二發開始後，在 N_stuck tick 內恰有一個 point_end_reason
+        - 計分：一局先拿 4 分者勝，3–3 時下一分決勝，且由發球方從右側發；先贏 4 局者結束比賽；局數 3–3 時以第 7 局決勝，沒有搶七；每局換發球方；同一 match_seed 得到同一首局發球方；指定 first_server 時，由該槽位發第 1 局，第 2 局換另一方
+        - 每分結束後經過 120 tick 才開始下一分；體力未滿時，重置段結束時的體力高於該分結束時；整場結束後，輸入不再改變狀態
+        - 發球、自動發球、第二發與雙發失誤的 cross-engine case 在 Node x64、Node ARM64、Chromium x64、Chromium ARM64、Firefox 的雜湊逐位元相同；缺任一環境記「未測」，不算通過
+      testing:
+        - 拋球、自動發球時點與 Late 判定
+        - 發球左中右與垂直軸忽略
+        - 上旋發球零失誤全掃描
+        - 構造狀態下的第一發失誤、雙發失誤、擦網
+        - 雙發失誤路徑的活性
+        - 計分、決勝分、第 7 局、first_server
+        - 重置段長度與體力恢復
+        - 五環境 cross-engine 雜湊
+      reads:
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/ux/controls-and-game-feel.md
+        - docs/qa/test-strategy.md
+      depends_on:
+        - t13
+      paths:
+        - packages/sim/src/serve/**/*
+        - packages/sim/src/score/**/*
+        - packages/sim/src/match/**/*
+        - packages/sim/src/stamina/**/*
+        - packages/sim/src/launch/**/*
+        - packages/sim/src/rules/**/*
+        - packages/sim/src/state/**/*
+        - packages/sim/src/index.ts
+        - tools/cross-engine/cases/**/*
+      risk: medium
+      sources:
+        - B1
+        - Q4
+        - D22
+        - D26
+        - D29
+        - D30
+        - D31
+        - D65
+        - W7
+        - W10
+      issue: 9
+    - key: t7
+      title: '[feat] sim：黃金重播的格式、載入器、逐 tick 雜湊與重生守門'
+      repo: root
+      summary: 用一份固定規則的測試輸入打完整場，產生進版控的黃金重播與雜湊序列，並讓載入器與逐 tick 雜湊供伺服器與客戶端測試共用。這份重播之後每次合併都在所有引擎上驗證，重生必須事前宣告、事後驗證（D60）。
+      scope:
+        - 重播檔格式：表頭含 rules_version、sim build 識別、lag_policy、clock 種類，本體為 canonical 輸入紀錄與控制紀錄
+        - 載入器與逐 tick 雜湊輸出：由 packages/sim 的 testing 入口匯出，供 server 與 client 的測試匯入，不屬 sim 對外 API
+        - 測試用輸入產生器：固定規則、不用 Math.random，讓雙方追球並在觸及範圍內擊球，產出整場輸入紀錄
+        - 黃金重播檔與預期雜湊序列進版控，case 接進 tools/cross-engine
+        - 重生守門：重生腳本缺「第一個分歧 tick」或「原因」就拒絕；CI 在黃金雜湊與進版控內容不符時為紅
+      acceptance:
+        - 產生器以同一種子兩次產出相同輸入紀錄；整場至少 16 分、至少有一分的來回 ≥4 次擊球、打到整場結束
+        - 黃金重播的逐 tick 雜湊序列在 Node x64、Node ARM64、Chromium x64、Chromium ARM64、Firefox 相同；缺任一環境記「未測」，不算通過
+        - 改動重播檔中任一輸入的 tick，雜湊序列不同
+        - 黃金雜湊與進版控內容不符時 CI 紅；重生腳本缺分歧 tick 或原因時拒絕，兩者齊備才寫出新檔
+        - 表頭的 rules_version 與目前 rules 表不符時，載入器拒絕載入
+        - 從 packages/server 與 packages/client 的測試匯入載入器與逐 tick 雜湊函式可執行；sim 的對外入口不匯出它們
+      testing:
+        - 產生器的確定性與整場覆蓋
+        - 五環境逐 tick 雜湊
+        - 改動輸入後雜湊改變
+        - 重生守門與 rules_version 檢查
+        - server 與 client 測試可匯入 testing 入口
+      reads:
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/qa/test-strategy.md
+      depends_on:
+        - t6
+      paths:
+        - packages/sim/src/replay/**/*
+        - packages/sim/src/testing/**/*
+        - packages/sim/replays/**/*
+        - packages/sim/src/index.ts
+        - tools/cross-engine/cases/**/*
+      risk: medium
+      sources:
+        - D1
+        - D26
+        - D32
+        - D60
+        - D62
+      issue: 10
+    - key: t9
+      title: '[feat] roomloop 與 sim 的 32 tick 回溯歷史：注入時鐘、時間戳驗證、canonical 紀錄、水位雜湊'
+      repo: root
+      summary: RoomLoop 是唯一的裁定者，也是 canonical 輸入紀錄的唯一寫入者。它以注入的 Clock 與 LagPolicy 建構，單機預覽的本機迴路與之後的連線伺服器都用同一個類別（D48(4)），所以這一票不碰網路，room 目錄也必須能被瀏覽器打包。輸入遲到時，從 32 tick 環形緩衝回溯重算；這份回溯歷史放在第一個用到它的這一票，之後客戶端執行器直接共用（D34(2)）。遲到輸入先用具名暫代規則處理，之後由 D18 的降級純函數取代。Node 進入點、WebSocket 接線與握手隨 α 放到下一個里程碑。
+      scope:
+        - sim 的回溯歷史：32 tick 狀態快照環形緩衝（不含非確定性欄位）；套用 canonical 輸入紀錄時，與本地歷史相同則不動，不同則從該 tick 前的快照還原並重算；紀錄比緩衝更舊時回傳「需要重同步」，不改狀態；提供可讀的回溯次數與最近一次回溯的起點 tick
+        - RoomLoop 類別：注入 Clock 與 LagPolicy，提供兩種時鐘：以單調時鐘換算 tick 的真實時鐘，以及測試與本機迴路用的虛擬時鐘。每輪先收輸入再推進模擬，單輪追趕 ≤4 tick。水位與接受條件只用模擬 tick
+        - 輸入來源直接向 RoomLoop 登記到槽位 0 與 1，第三個來源被拒。兩個槽位都登記後以控制紀錄開賽，控制紀錄帶 match_seed、rules_version、court_surface 與 first_server
+        - 時間戳驗證：客戶端 tick 低於 commit 水位（現在 − 7）者，以具名暫代規則 LATE_REJECT_V0 拒絕並帶旗標；比伺服器現在 tick 超前、超過具名上限者，拒絕或降級並帶旗標。合法輸入寫進 canonical 紀錄，必要時回溯 RoomLoop 自己的模擬
+        - 每 12 tick 對水位處的狀態算雜湊；每輪把水位、canonical 輸入紀錄、控制紀錄與雜湊輸出給已註冊的接收端（之後由傳輸送出，這一票的接收端是測試）
+        - 比賽結束後進入 ended，之後輸入不再改變狀態
+        - room 目錄不得 import Node 內建模組或 ws；server 套件以 room 子路徑匯出 RoomLoop 與兩種時鐘，由依賴規則擋住違規
+      acceptance:
+        - 同一份紀錄集在 32 tick 視窗內，以多組固定種子的任意到達順序套用，最終雜湊與按序直跑相同
+        - 相同內容的紀錄重複套用，不觸發重算，回溯次數不增加
+        - 紀錄早於 32 tick 視窗時回傳「需要重同步」，狀態與雜湊不被修改
+        - 遲到 4 tick 的一筆輸入使回溯次數恰好加 1，回溯後的狀態雜湊與從頭直跑的雜湊相同
+        - 虛擬時鐘一次跳 20 tick 時，RoomLoop 分五輪推進，每輪不超過 4 tick
+        - 注入的單調時鐘來源前進 1000 ms，真實時鐘讓 RoomLoop 推進 60 tick，每輪不超過 4 tick
+        - 時間戳落在水位以內且不超前的輸入進 canonical 紀錄；RoomLoop 的最終雜湊，等於用該紀錄經 t7 載入器離線重播的雜湊
+        - 遲到 7 tick 的輸入被接受，使回溯次數 ≥1，雜湊仍等於離線重播；遲到 8 tick 的輸入被 LATE_REJECT_V0 拒絕並帶旗標，且不影響模擬
+        - 時間戳超前超過上限的輸入被拒絕或降級，並帶旗標
+        - 同一個 (槽位, tick) 的輸入重複抵達，canonical 紀錄中只有一筆
+        - 第三個輸入來源不取得槽位；開賽參數的 rules_version 與 rules 表不符，或 court_surface 不是 hard 時，拒絕開賽
+        - 水位處的狀態雜湊每 12 tick 輸出一次，值等於離線重播在該 tick 的雜湊
+        - 比賽結束後再送輸入，狀態與雜湊不變
+        - 以瀏覽器為目標打包一個只 import server 的 room 子路徑的 fixture，打包成功；room 目錄內 import Node 內建模組的 fixture 讓依賴規則失敗
+      testing:
+        - 回溯的任意到達順序、冪等、超出視窗
+        - 4、7、8 tick 遲到與超前輸入的處理
+        - 兩種時鐘的推進與每輪追趕上限
+        - canonical 紀錄與離線重播的雜湊相同
+        - 槽位登記與開賽參數檢查
+        - room 子路徑可被瀏覽器打包，以及禁止 Node 內建模組的依賴規則
+      reads:
+        - docs/engineering/netcode-architecture.md
+        - docs/engineering/client-architecture.md
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/engineering/work-list.md
+      depends_on:
+        - t7
+      paths:
+        - packages/sim/src/rollback/**/*
+        - packages/sim/src/index.ts
+        - packages/server/src/room/**/*
+        - packages/server/src/index.ts
+        - packages/server/package.json
+        - .dependency-cruiser.cjs
+        - tools/fixtures/layering/**/*
+      risk: high
+      sources:
+        - B1
+        - D2
+        - D34
+        - D48
+        - D57
+        - D65
+        - D67
+      issue: 11
+    - key: t10
+      title: '[feat] 客戶端灰盒：three.js 場景、膠囊角色、鍵盤輸入與蓋章、計分板、體力條、每分終止詞與兩種語言'
+      repo: root
+      summary: 讓人打開頁面就能看到球場、兩個膠囊角色、球、計分板與雙方體力條，鍵盤輸入在 keydown 處理函式內直接蓋章成 tick。畫面只讀 SimView，終止詞取自模擬輸出；玩家看得到的字全部來自繁中與英文兩份訊息資源表（D66）。這一票不另建驅動 sim 的路徑：view 的資料來源是一個介面，這一票先用 t7 的重播載入器餵它來驗證，t15 再換成本機迴路。
+      scope:
+        - Vite 頁面與 three.js WebGL2 場景：ITF 比例的硬地配色場地與網、兩個膠囊角色、球、貼地球影 decal，鏡頭在本機玩家底線後方。不做音效、判定字、選單
+        - 幀迴圈：rAF 加固定 60 Hz tick 加 alpha 內插，每幀追趕上限 12 tick。view 只讀 tick N 與 N−1 的 SimView（唯讀），不寫入 sim。SimView 的來源是一個介面，這一票的實作只有重播餵入（放在 testing 目錄，不被 main.ts 引用）
+        - 輸入層：一律用 event.code（WASD 與方向鍵移動、J 或 Z 擊球、空白鍵拋球）；isComposing 與 event.repeat 的按鍵忽略；視窗失焦或分頁隱藏時清空按住狀態並送出放開邊緣；方向鍵與空白鍵 preventDefault。軸以玩家自己的鏡頭為準
+        - 蓋章：純函數 stampTick(eventTimeStamp, timeOrigin)，時間原點是參數，在 keydown 處理函式內呼叫，解析度 1 tick，不讀 rAF 邊界值
+        - 計分板：只讀 SimView，顯示 0/15/30/40 與局數
+        - 體力條：雙方各一條小條，只讀 SimView 的體力值，位置與樣式依 docs/ux/controls-and-game-feel.md
+        - 每分結束的 2.0 s 重置段內，以一個詞加落地印記顯示結果，詞取自 point_end_reason，印記取自落地點座標，不自行重算
+        - 訊息資源表：zh-Hant 與 en 各一份，T 編號一一對應，依 docs/ux/player-flow.md；每個 point_end_reason 值與計分板標籤都有 T 編號，view 程式碼不寫死玩家可見的字串
+        - 語言判讀純函數：navigator.languages 中出現任何 zh 開頭的語言，或清單為空時，用 zh-Hant，否則用 en；網址參數 ?lang=zh-Hant 或 ?lang=en 可覆蓋，其他值忽略
+      acceptance:
+        - event.code 對應到正確的輸入欄位；isComposing 或 event.repeat 為 true 的 keydown 不產生輸入；失焦或分頁隱藏後，按住狀態清空並送出放開邊緣
+        - stampTick 對一組合成的 event.timeStamp 與時間原點，換算結果與期望 tick 相差 ≤1 tick，在模擬 20、30、60、144 fps 的 rAF 時間下結果相同
+        - 把黃金重播餵給 view，計分板文字在每分結束時等於 sim 當下的比分
+        - 一分結束後，畫面在重置段顯示與 point_end_reason 對應的詞與落地印記；把 point_end_reason 人為改成另一個值，顯示的詞隨之改變，與球的落點無關
+        - 以槽位 0 與槽位 1 各自為本機玩家（鏡頭方向相反）送「左」，角色的螢幕座標 x 都減少
+        - 同一份重播在 view 迴圈節流到 20、30、60、144 fps 下，餵給 view 的逐 tick 狀態雜湊序列相同
+        - view 接收的 SimView 是唯讀型別，嘗試寫入的程式碼無法通過型別檢查
+        - 雙方體力條的長度隨重播中各自的體力值改變
+        - 語言判讀：[zh-TW] 得 zh-Hant；[en-US, zh-CN] 得 zh-Hant；[ja-JP, en] 得 en；空清單得 zh-Hant；中文瀏覽器加 ?lang=en 得 en；英文瀏覽器加 ?lang=zh-Hant 得 zh-Hant；?lang 為其他值時忽略
+        - 兩份訊息資源表的 T 編號集合相同；從任一份刪掉一則，測試失敗；每個 point_end_reason 值在兩份表中都有對應的字串
+        - 在 Chromium 載入頁面並餵入重播：取得 WebGL2 context、canvas 有繪製、計分板出現
+      testing:
+        - event.code 對應、輸入法組字與按鍵重複、失焦時放開
+        - stampTick 在四種幀率下的換算
+        - 重播餵入時，計分板、終止詞與體力條和 sim 一致
+        - 兩個槽位的鏡頭與「左」
+        - 語言判讀純函數的案例
+        - 兩份訊息資源表的 T 編號對帳
+        - Chromium 載入冒煙測試
+      reads:
+        - docs/engineering/client-architecture.md
+        - docs/ux/controls-and-game-feel.md
+        - docs/ux/player-flow.md
+      depends_on:
+        - t6
+        - t7
+      paths:
+        - packages/client/index.html
+        - packages/client/vite.config.ts
+        - packages/client/package.json
+        - packages/client/src/main.ts
+        - packages/client/src/view/**/*
+        - packages/client/src/input/**/*
+        - packages/client/src/loop/**/*
+        - packages/client/src/i18n/**/*
+        - packages/client/src/testing/**/*
+      risk: medium
+      sources:
+        - B1
+        - Q1
+        - D15
+        - D31
+        - D33
+        - D43
+        - D48
+        - D65
+        - D66
+        - W6
+        - W7
+      issue: 12
+    - key: t14
+      title: '[feat] ai easy 與 normal：只產生輸入、與玩家共用 predictcontact 與 optimaltick，headless 打完整場'
+      repo: root
+      summary: 單機預覽需要一個對手。AI 是 sim 之外的輸入來源：它讀唯讀的 SimView，呼叫和玩家相同的 predictContact 與 optimalTick，像玩家一樣把輸入框送進 RoomLoop，沒有旁路。它的誤差來自 sim 外以種子初始化的產生器，輸入會進 canonical 紀錄，所以重播不需要 AI。預覽只做 Easy 與 Normal，Hard 留到 M1。
+      scope:
+        - packages/bots 的 AI 控制器：輸入為難度、種子與唯讀 SimView，每 tick 輸出一個與玩家相同型別的輸入框（移動軸、擊球鍵電平與 keydown 邊緣、拋球）
+        - 難度表：Easy 與 Normal 各一列（反應延遲、瞄準誤差、時機誤差），起始值取自 physics-and-rules-spec.md，集中在一份設定；Hard 列留待 M1
+        - 行為：對手擊球後先等反應延遲，再往 predictContact 與 optimalTick 推出的接觸位置移動；在理想 tick 加上時機誤差的時點按擊球鍵；依瞄準誤差選擇方向；當發球方時拋球，並在最高點附近加上時機誤差擊球；回球後回到預設站位
+        - 誤差來自 bots 內以種子初始化的偽亂數產生器，不用 Math.random；種子由 match_seed 導出
+        - headless 執行器：經 server 的 room 子路徑建立 RoomLoop（虛擬時鐘、lag 關閉），讓 AI 對 AI 打完整場，輸出勝負、每分擊球數與 point_end_reason 分佈，標為「記錄」
+        - packages/bots 只新增對 sim 與 server 的工作區內部依賴，不新增外部套件
+      acceptance:
+        - Easy 對 Easy、Normal 對 Normal、Normal 對 Easy 各打一場到 ended，每一分在 N_stuck tick 內恰有一個 point_end_reason
+        - AI 對局的 canonical 輸入紀錄不經 AI、以 t7 載入器離線重播，最終雜湊相同
+        - 同難度、同種子兩次產出相同的輸入紀錄；換種子則不同
+        - AI 的輸出型別就是玩家的輸入框型別；AI 拿到的 SimView 是唯讀型別，寫入的程式碼無法通過型別檢查
+        - 從對手接觸 tick 到 AI 第一次改變移動輸入的 tick 數，不小於該難度的反應延遲；Easy 的反應延遲大於 Normal
+        - AI 擊球時點相對 optimalTick 的偏移，落在該難度時機誤差的範圍內
+        - AI 當發球方時，每一分都有拋球輸入
+        - 執行器輸出勝負、每分擊球數與 point_end_reason 分佈，報告標為「記錄」，不當通過條件
+      testing:
+        - 三種組合的整場活性
+        - AI 對局的紀錄不經 AI 重播得到相同雜湊
+        - 種子決定輸入紀錄
+        - 反應延遲與時機誤差的範圍
+        - 發球方每分都拋球
+        - 唯讀 SimView 的型別檢查
+      reads:
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/engineering/client-architecture.md
+        - docs/qa/test-strategy.md
+      depends_on:
+        - t9
+      paths:
+        - packages/bots/src/ai/**/*
+        - packages/bots/src/runner/**/*
+        - packages/bots/src/index.ts
+        - packages/bots/package.json
+        - pnpm-lock.yaml
+      risk: high
+      sources:
+        - Q2
+        - D19
+        - D26
+        - D29
+        - D48
+        - D67
+        - W4
+      issue: 13
+    - key: t15
+      title: '[feat] 單機對 ai 可玩預覽：本機迴路虛擬時鐘、按任意鍵開賽、easy 與 normal'
+      repo: root
+      summary: 把客戶端接上本機的 RoomLoop（虛擬時鐘、lag 關閉）：玩家在槽位 0，AI 在槽位 1。打開頁面按一個鍵，就能用真 sim、真物理、真計分、真輸入對 AI 打完一場（D67(2)）。沒有網路、選單、音效與真角色，角色是膠囊。附 e2e，在 Chromium 與 Firefox 上證明這條路徑能打起來。
+      scope:
+        - packages/client/src/local：以 server 的 room 子路徑建立 RoomLoop，注入虛擬時鐘與關閉的 LagPolicy。玩家的輸入來源接輸入層，AI 的輸入來源接 packages/bots 的 AI。開賽參數：court_surface=hard、first_server=AI 的槽位、match_seed 在 sim 外以瀏覽器亂數產生並寫入控制紀錄
+        - 虛擬時鐘：每個 rAF 最多前進 4 tick（起始值，集中在一份設定），超出的時間丟棄；分頁隱藏時暫停。重播表頭寫入 lag_policy=off 與 clock=virtual
+        - 蓋章：keydown 以上次 rAF 的虛擬 tick，加上自該 rAF 起經過的時間換算，上限為下一次 step 的最大前進量，解析度 1 tick
+        - 開賽畫面：顯示「按任意鍵開始」（文字取自訊息資源表），修飾鍵與功能鍵不算，按下即進球場對 AI
+        - 難度：網址參數 ?ai=easy 或 ?ai=normal，預設 easy，其他值當作 easy
+        - view 的資料來源換成本機迴路；比分與終止詞只在水位越過該分結束 tick 後顯示；整場結束後顯示最終比分與勝負（文字取自訊息資源表），重新整理頁面即開新的一場
+        - main.ts 啟動本機預覽；client 只新增對 bots 與 server 的工作區內部依賴，不新增外部套件；依賴規則只准 client import server 的 room 子路徑
+        - Playwright e2e（設定檔放在 e2e/）與對應的 CI job，以及根目錄一次啟動客戶端的 dev script
+      acceptance:
+        - 載入頁面先顯示開始提示；按 Shift、Ctrl、Alt、Meta 或 F1–F12 不開賽，按其他任一鍵開賽，第一局由 AI 發球
+        - ?ai=normal 時 AI 使用 Normal 列；?ai=xyz 或不帶參數時使用 Easy 列
+        - 從一場本機對局匯出的 canonical 輸入紀錄，以 t7 載入器離線重播，最終狀態雜湊與 point_end_reason 序列和當場相同
+        - 對主執行緒注入 250 ms 阻塞後，下一個 rAF 虛擬時鐘只前進 ≤4 tick，其餘丟棄；誠實的玩家輸入被 LATE_REJECT_V0 拒絕的次數為 0
+        - 分頁隱藏 3 秒期間，sim tick 不前進；回來後每個 rAF 仍最多前進 4 tick，不追趕
+        - 在 20、30、60、144 fps 節流下，keydown 蓋章與同一事件 event.timeStamp 的換算相差 ≤1 tick
+        - 水位越過該分結束 tick 之前，畫面不顯示該分的終止詞與比分
+        - e2e：Playwright 以 en-US 語系開頁時，開始提示為英文；以 zh-TW 開頁時為繁體中文
+        - e2e：按一個鍵開賽後玩家不動，AI 發球後該分以一個終止詞結束，計分板顯示 AI 得 1 分；同一案例在 Chromium 與 Firefox 都通過
+        - client import server 的 room 子路徑以外檔案的 fixture，讓依賴規則失敗
+        - main.ts 不引用 testing 目錄，一般發布包可以建置成功
+      testing:
+        - 本機對局紀錄的離線重播相同
+        - 250 ms 阻塞與 3 秒分頁隱藏下的虛擬時鐘行為
+        - 四種幀率下的蓋章
+        - 水位前不顯示結果
+        - 開始鍵過濾與難度參數
+        - Chromium 與 Firefox 的 e2e，含兩種語系
+        - client 只能 import room 子路徑的依賴規則
+      reads:
+        - docs/engineering/client-architecture.md
+        - docs/ux/player-flow.md
+        - docs/ux/controls-and-game-feel.md
+        - docs/product/vision-and-scope.md
+        - docs/qa/test-strategy.md
+      depends_on:
+        - t10
+        - t14
+      paths:
+        - packages/client/src/local/**/*
+        - packages/client/src/main.ts
+        - packages/client/src/view/**/*
+        - packages/client/src/i18n/**/*
+        - packages/client/src/testing/**/*
+        - packages/client/package.json
+        - pnpm-lock.yaml
+        - .dependency-cruiser.cjs
+        - tools/fixtures/layering/**/*
+        - e2e/**/*
+        - .github/workflows/e2e.yml
+        - package.json
+      risk: high
+      sources:
+        - B1
+        - Q1
+        - Q2
+        - D10
+        - D15
+        - D29
+        - D39
+        - D43
+        - D48
+        - D66
+        - D67
+        - W4
+        - W6
+        - W17
+        - W19
+      issue: 14
+later:
+    - 檢舉鈕與封鎖處置：v1.1 再做，屆時須指名處理者，並以新決定加入（D73(4)）
+    - 鏡頭晃動（D24）與放小球（D23）
+    - 遊戲內語言開關，以及簡體中文、日文、韓文（D66）
+    - Safari 支援（W17）
+    - 第二個伺服器區域與跨區對戰（D9(3)）
+    - 帳號系統與找回碼（D73(1)）
+    - 客戶端崩潰事件，以及真實玩家的客戶端崩潰率（D52(3)）
+    - 內測的「剛才不對勁」鍵（D52(5)）

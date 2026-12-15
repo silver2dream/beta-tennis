@@ -1,0 +1,159 @@
+# The agenda of plan 20261208-three-js: the topics the council takes up, in order.
+#
+# Change it before the meeting goes on: the order of the topics, what one
+# settles, who speaks and in which order, the documents it reads and the ones
+# it ends in. Then go on with:
+#
+#   awkit plan --resume 20261208-three-js
+#
+# lead and speakers are role ids of .ai/roster.yaml. writes are documents of a role
+# that speaks to the topic: a file its owns names, or a new Markdown file in
+# a folder it names. reads are documents written already, or by an earlier
+# topic. A topic that was held stays as it was held; to hold it again, give it
+# a new id.
+
+plan: 20261208-three-js
+questions:
+    - 目標平台是什麼？只做桌機瀏覽器（鍵盤／滑鼠／手把），還是第一版就要支援手機觸控？
+    - 第一版的對戰模式是什麼？只做 1 對 1 單打線上對戰，還是也要雙打、對 AI、排名賽或錦標賽？
+    - 怎麼找到對手？用房間碼邀請朋友就夠，還是需要自動配對陌生人（這會牽涉帳號、等級與反作弊）？
+    - 擬真與爽快感偏向哪一邊？偏街機（容易上手、節奏快）還是偏模擬（真實網球的旋轉、體力與場地差異）？
+    - 角色與動作素材從哪來？已有現成模型與動作可用，還是需要採購或自製？大約有多少預算與人力？
+    - 預期同時線上人數與主要玩家地區是多少？伺服器每月預算上限大約多少？
+    - 「商業品質」是否包含帳號系統、付費或內購、數據統計？預計的上線時程與團隊規模為何？
+topics:
+    - id: scope-and-audience
+      title: 產品範圍與目標玩家
+      question: |
+        第一版要做出什麼樣的連線網球遊戲、給誰玩、什麼明確不做（例如雙打、AI 對手、排名、帳號、手機版）？「好玩」與「商業品質」在第一版各用什麼可檢驗的標準來衡量？
+        雙打、AI 對手、排名這些都要做，PC版就可以。好不好玩你要調研和分析商業阿
+      lead: product-owner
+      speakers:
+        - user-advocate
+        - architect
+        - skeptic
+      writes:
+        - docs/product/vision-and-scope.md
+    - id: player-flow
+      title: 玩家從開啟到打完一場的流程
+      question: |-
+        玩家從打開網頁到打完第一場比賽，每一步看到什麼、做什麼？如何找到對手（房間碼或自動配對）、等待時看到什麼、對手斷線或中途離開時發生什麼事、比賽結束後去哪裡？
+
+        這不需要問我吧? 商業級遊戲該怎麼樣，這是你要設計給我的阿
+      lead: user-advocate
+      speakers:
+        - product-owner
+        - architect
+        - skeptic
+      reads:
+        - docs/product/vision-and-scope.md
+      writes:
+        - docs/ux/player-flow.md
+    - id: controls-and-feel
+      title: 操作方式、擊球手感與角色動作
+      question: |-
+        玩家用什麼輸入（鍵盤、滑鼠、手把）控制移動與擊球？發球、揮拍、選擇落點與旋轉如何操作？角色動作與擊球回饋要做到什麼程度才算「自然、好玩」？
+
+        用鍵盤，你自己設計清楚啊。
+      lead: user-advocate
+      speakers:
+        - architect
+        - product-owner
+        - skeptic
+      reads:
+        - docs/product/vision-and-scope.md
+        - docs/ux/player-flow.md
+      writes:
+        - docs/ux/controls-and-game-feel.md
+    - id: physics-and-rules-numbers
+      title: 物理參數與比賽規則的數值
+      question: |-
+        場地尺寸、重力、空氣阻力、旋轉（馬格努斯效應）、反彈係數與摩擦、球速範圍、角色移動速度與揮拍時序各用什麼數值？計分、發球、界內外與失誤判定採用哪些規則？擬真與爽快感的取捨落在哪？
+        取平衡
+      lead: architect
+      speakers:
+        - user-advocate
+        - product-owner
+        - skeptic
+      reads:
+        - docs/product/vision-and-scope.md
+        - docs/ux/player-flow.md
+        - docs/ux/controls-and-game-feel.md
+      writes:
+        - docs/engineering/physics-and-rules-spec.md
+    - id: netcode-architecture
+      title: 連線架構與延遲預算
+      question: |-
+        真正的線上對戰如何同步？由誰裁定球與得分（伺服器權威或其他）、tick 頻率、客戶端預測與修正、延遲與抖動預算、配對與房間服務、伺服器部署區域與成本各是什麼？
+
+        伺服器權威
+      lead: architect
+      speakers:
+        - user-advocate
+        - product-owner
+        - skeptic
+      reads:
+        - docs/product/vision-and-scope.md
+        - docs/ux/player-flow.md
+        - docs/ux/controls-and-game-feel.md
+        - docs/engineering/physics-and-rules-spec.md
+      writes:
+        - docs/engineering/netcode-architecture.md
+    - id: client-stack-and-assets
+      title: 前端技術選型、渲染與角色動畫製作
+      question: |-
+        前端框架與建置工具、three.js 的場景與渲染結構、物理與連線模組如何與渲染分層、角色模型與骨架動畫的來源與製作流程、效能目標（幀率、載入大小、目標裝置與瀏覽器）各是什麼？
+
+        30 fps 就可以，其他你是你技術要決定的阿
+      lead: architect
+      speakers:
+        - product-owner
+        - skeptic
+      reads:
+        - docs/product/vision-and-scope.md
+        - docs/ux/controls-and-game-feel.md
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/engineering/netcode-architecture.md
+      writes:
+        - docs/engineering/client-architecture.md
+    - id: testing-and-failure-modes
+      title: 測試策略與失敗情境
+      question: |-
+        物理、同步與角色動作如何自動化驗證？高延遲、封包遺失、斷線重連、雙方同時擊球、作弊、不同瀏覽器與裝置、連續長時間對戰時各會怎麼壞，怎麼測、怎麼發現？達到什麼品質門檻才可以出貨？
+
+        完整打完一場遊戲啊
+      lead: skeptic
+      speakers:
+        - user-advocate
+        - architect
+        - product-owner
+      reads:
+        - docs/product/vision-and-scope.md
+        - docs/ux/player-flow.md
+        - docs/ux/controls-and-game-feel.md
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/engineering/netcode-architecture.md
+        - docs/engineering/client-architecture.md
+      writes:
+        - docs/qa/test-strategy.md
+        - docs/qa/failure-scenarios.md
+    - id: work-list-and-order
+      title: 工作清單與施工順序
+      question: |-
+        工作如何切成可各自建置、測試、合併的小塊？先做哪一塊才能最早讓兩個人連線打出一球？每一塊的完成標準與依賴是什麼，第一個可玩版本的範圍切在哪裡？
+        你他媽為什麼這也要問我? 這不是你架構師跟 Tech Lead 決定的嗎?
+      lead: architect
+      speakers:
+        - product-owner
+        - skeptic
+      reads:
+        - docs/product/vision-and-scope.md
+        - docs/ux/player-flow.md
+        - docs/ux/controls-and-game-feel.md
+        - docs/engineering/physics-and-rules-spec.md
+        - docs/engineering/netcode-architecture.md
+        - docs/engineering/client-architecture.md
+        - docs/qa/test-strategy.md
+        - docs/qa/failure-scenarios.md
+      writes:
+        - docs/engineering/work-list.md
